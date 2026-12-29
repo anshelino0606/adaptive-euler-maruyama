@@ -1,0 +1,39 @@
+\subsection{Measured finite-time results}
+The archived run used 4,096 paths per convergence setting and seed 20261229. The refined backward PDE gives $\mathbb E[\cos(X_1(T))]\approx 0.6500902$ and $\mathbb E[\|X_T\|^2]\approx 1.6246076$. Halving the path-reference step gave a coupled RMS difference of 0.000248. This is a numerical refinement diagnostic, not an exact error bound.
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Method & Parameter & Mean steps & Strong RMS & Cosine paired bias\\
+\midrule
+adaptive & 0.25 & 17.1 & 0.06718 & -0.00779\\
+adaptive & 0.015625 & 200.2 & 0.02905 & -0.00237\\
+fixed Euler & 0.125 & 8.0 & 0.11086 & +0.00468\\
+fixed Euler & 0.0078125 & 128.0 & 0.00536 & +0.00028\\
+\bottomrule
+\end{tabular}
+\end{center}
+The fitted terminal RMS slopes are 0.27 in tolerance and 1.09 in fixed step size. These estimates describe the chosen refinement range. The two parameters have different meanings, so we also compare the errors at similar work.
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Estimator & Estimate & SE & Production work & Total work\\
+\midrule
+MLMC & 0.65301 & 0.01023 & 238436 & 1717208\\
+MC & 0.64932 & 0.01088 & 814114 & 1311070\\
+\bottomrule
+\end{tabular}
+\end{center}
+The ratios of MLMC work to ordinary MC work are 0.29 for production and 1.31 including pilot simulations. The sampling budget excludes the common discretisation bias.
+\begin{center}
+\begin{tabular}{llrrr}
+\toprule
+Sampling budget & Method & SE & Production work & Total work\\
+\midrule
+0.03 & MLMC & 0.0249 & 59372 & 1592339\\
+0.03 & MC & 0.0232 & 190877 & 688539\\
+0.005 & MLMC & 0.0035 & 2122201 & 3636938\\
+0.005 & MC & 0.0035 & 7640066 & 8131550\\
+\bottomrule
+\end{tabular}
+\end{center}
+Additional sampling budgets use independently seeded pilot and production runs; they illustrate the amortisation of pilot work, not an asymptotic complexity fit.

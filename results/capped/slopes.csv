@@ -1,0 +1,7 @@
+method,metric,slope,points
+fixed Euler,strong RMS vs parameter,1.0825540377727811,5
+capped,strong RMS vs parameter,0.8336302799965231,5
+fixed Euler,cos paired weak bias (resolved only),1.0022849979216446,5
+capped,cos paired weak bias (resolved only),0.8513227642824561,5
+fixed Euler,energy paired weak bias (resolved only),1.0931566530024204,5
+capped,energy paired weak bias (resolved only),0.8504922521081391,5

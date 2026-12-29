@@ -1,0 +1,23 @@
+test_allocation_respects_variance_and_budget (test_extensions.ExtensionTests.test_allocation_respects_variance_and_budget) ... ok
+test_capped_hierarchy (test_extensions.ExtensionTests.test_capped_hierarchy) ... ok
+test_duplicate_schemes_follow_same_path (test_extensions.ExtensionTests.test_duplicate_schemes_follow_same_path) ... ok
+test_event_budget (test_extensions.ExtensionTests.test_event_budget) ... ok
+test_integrator_can_be_supplied_without_changing_simulator (test_extensions.ExtensionTests.test_integrator_can_be_supplied_without_changing_simulator) ... ok
+test_invalid_inputs (test_extensions.ExtensionTests.test_invalid_inputs) ... ok
+test_controller_exact_at_equilibrium (test_numerics.NumericalTests.test_controller_exact_at_equilibrium) ... ok
+test_controller_matches_search (test_numerics.NumericalTests.test_controller_matches_search) ... ok
+test_coupled_brownian_nonmatching (test_numerics.NumericalTests.test_coupled_brownian_nonmatching) ... ok
+test_decimal_langevin_maximum_step (test_numerics.NumericalTests.test_decimal_langevin_maximum_step) ... ok
+test_double_well_dissipativity (test_numerics.NumericalTests.test_double_well_dissipativity) ... ok
+test_langevin_model (test_numerics.NumericalTests.test_langevin_model) ... ok
+test_mlmc_same_terminal_law_for_brownian (test_numerics.NumericalTests.test_mlmc_same_terminal_law_for_brownian) ... ok
+test_ou_fixed_mean_variance (test_numerics.NumericalTests.test_ou_fixed_mean_variance) ... ok
+test_reference_refinement (test_numerics.NumericalTests.test_reference_refinement) ... ok
+test_terminal_history_and_growth (test_numerics.NumericalTests.test_terminal_history_and_growth) ... ok
+test_controller_matches_batched_solver (test_section7.SectionSevenTests.test_controller_matches_batched_solver) ... ok
+test_time_and_step_accounting (test_section7.SectionSevenTests.test_time_and_step_accounting) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.281s
+
+OK

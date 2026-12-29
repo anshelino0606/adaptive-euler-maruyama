@@ -1,0 +1,223 @@
+% Merge-ready content. Requires amsmath, amssymb, graphicx, booktabs.
+% No edits are made to the original team manuscript.
+\section{Problem formulation and models}
+We consider the It\^o SDE
+\[
+dX_t=f(X_t)\,dt+g(X_t)\,dW_t,\qquad X_0=x_0\in\mathbb R^m,
+\]
+where $W$ is a $d$-dimensional Brownian motion, $f:\mathbb R^m\to\mathbb R^m$
+and $g:\mathbb R^m\to\mathbb R^{m\times d}$ are locally Lipschitz.
+The objective is to approximate both trajectories and finite-time expectations
+$\mathbb E[\varphi(X_T)]$ for dissipative systems with superlinear drift, using
+an explicit time-adaptive method. We quantify terminal strong error, weak bias,
+and computational work, then compare ordinary and multilevel Monte Carlo.
+Long-time stability is considered separately by the partner.
+
+\subsection{Double-well benchmark}
+Following Section 7 of Lamba, Mattingly and Stuart~\cite{lamba2007adaptive},
+we use independent copies of $dX=(X-X^3)dt+\sigma\,dW$:
+\[
+f_i(x)=x_i-x_i^3,\qquad g(x)=\sigma I_m,\qquad
+U(x)=\tfrac14\sum_{i=1}^m(x_i^2-1)^2 .
+\]
+Here $f=-\nabla U$ and $\langle x,f(x)\rangle\le m-\|x\|^2$ since
+$2z^2-z^4\le 1$. Also
+$\langle x-y,f(x)-f(y)\rangle\le\|x-y\|^2$.
+The diffusion is bounded and nondegenerate for $\sigma>0$.
+The degeneracy set for $Df\,f$ is
+\[
+\Psi(0)=\{0,\pm1,\pm1/\sqrt3\}^m.
+\]
+The primary experiments use $m=2$, $\sigma=1$, $x_0=(0.25,0.5)^\top$, and $T=1$.
+In one dimension the diffusion can hit the degeneracy set, so the paper's
+avoidance condition cannot simply be asserted.
+
+\subsection{Damped-driven Langevin model (shared model)}
+The second model, from Section 9 of~\cite{lamba2007adaptive}, is
+\[
+dq=p\,dt,\qquad dp=-[\delta(q)p+\Phi'(q)]\,dt+g_L(q)dW_t,
+\]
+\[
+\Phi(q)=\tfrac14(1-q^2)^2,\quad \Phi'(q)=q^3-q,\quad
+g_L(q)=\frac{4(5q^2+1)}{5(q^2+1)},\quad \delta(q)=\tfrac12g_L(q)^2.
+\]
+Its diffusion matrix is the column $(0,g_L(q))^\top$.
+The joint Gibbs density is proportional to $\exp[-\Phi(q)-p^2/2]$.
+This model is supplied for the partner's experiments; the general uniformly
+elliptic dissipative theorem of the paper does not directly apply to it.
+
+\section{Adaptive Euler--Maruyama method}
+For tolerance $\tau>0$, maximum step $H$ and initial index $k_{-1}$, define
+\[
+E(x,h)=f(x+hf(x))-f(x),\qquad
+k_n=\min\{k\ge\max(0,k_{n-1}-1):\|E(x_n,2^{-k}H)\|\le\tau\}.
+\]
+Then $h_n=2^{-k_n}H$ and
+\[
+x_{n+1}=x_n+h_nf(x_n)+g(x_n)\Delta W_n,\qquad
+t_{n+1}=t_n+h_n.
+\]
+The inequality $k_n\ge k_{n-1}-1$ enforces $h_n\le 2h_{n-1}$.
+Since $E(x,h)\to0$ as $h\downarrow0$, accepted steps exist for finite states.
+The step is selected before generating $\Delta W_n$, so its conditional
+distribution is $\mathcal N(0,h_nI_d)$. We shorten the final accepted step
+to evaluate the continuous Euler interpolant at $T$.
+
+The drift predictor $x_n^*=x_n+h_nf(x_n)$ satisfies
+$x_n^*=x_n+h_nf(x_n^*)+h_nr_n$ with $\|r_n\|\le\tau$.
+It is thus an approximate backward Euler drift step.
+The method is compared with fixed-step Euler--Maruyama. A much finer
+drift-tamed Euler method is used only as a numerical reference.
+
+\section{Convergence framework and analysis}
+Let $\widehat X(t)=x_n$ on $[t_n,t_{n+1})$ and define
+\[
+\overline X(t)=x_0+\int_0^t f(\widehat X(s))\,ds+
+\int_0^t g(\widehat X(s))\,dW_s.
+\]
+Under the moment and degeneracy-set avoidance assumptions of Theorem 1
+in~\cite{lamba2007adaptive}, and with sufficiently small initial steps,
+$\mathbb E\sup_{t\le T}\|\overline X(t)-X_t\|^2\to0$ as $\tau\to0$,
+even when $H$ is fixed. The essential proof uses
+$E(x,h)=hDf(x)f(x)+O(h^2)$ on compact sets.
+Away from $\Psi(0)$ the controller bounds accepted steps by $2\tau/\epsilon$
+when $\|Df(x)f(x)\|>\epsilon$ and the tolerance/initial step are small.
+Localisation, the It\^o isometry, Doob's inequality and Gr\"onwall's
+inequality bound the stopped mean-square error; moment estimates and the
+avoidance assumption control the excluded event. This proves convergence,
+not a general power-law rate in $\tau$.
+
+For a Lipschitz observable $\varphi$,
+\[
+|\mathbb E\varphi(\overline X(T))-\mathbb E\varphi(X_T)|
+\le L_\varphi (\mathbb E\|\overline X(T)-X_T\|^2)^{1/2}.
+\]
+For polynomially growing derivatives the same argument uses uniform
+higher moments and Cauchy--Schwarz.
+
+\subsection{Supplementary weak-error estimate}
+Set $u(t,x)=\mathbb E[\varphi(X_T)\mid X_t=x]$. Under sufficient smoothness,
+$u_t+\mathcal L u=0$, $u(T)=\varphi$, with
+$\mathcal Lu=f\cdot\nabla u+\tfrac12\operatorname{tr}(gg^\top D^2u)$.
+For a frozen step from $x$, let $\mathcal L_x$ use coefficients at $x$ and
+$b_x=(\mathcal L_x-\mathcal L)u$; then $b_x(t,x)=0$.
+Applying It\^o's formula twice to $u$ and $b_x$ along the frozen process $Y_s$ gives
+\[
+\mathbb E[u(t+h,Y_h)]-u(t,x)=
+\int_0^h (h-r)\mathbb E[(\partial_t+\mathcal L_x)b_x(t+r,Y_r)]\,dr.
+\]
+Under polynomial growth of the needed derivatives, its magnitude is bounded
+by $C(1+\|x\|^q)h^2$. Conditional application on the adapted mesh and telescoping,
+justified by finite stopping index and uniform polynomial moments, yields
+\[
+|\mathbb E\varphi(\overline X(T))-\mathbb E\varphi(X_T)|
+\le C\mathbb E\sum_{n<N_T}(1+\|x_n\|^q)\widehat h_n^2.
+\]
+Here $\widehat h_n$ is the executed step, including the shortened terminal step.
+This bound would imply $O(\tau)$ with a cap $H=O(\tau)$, but does not establish
+that rate for the original fixed-cap controller used in our experiments.
+
+\section{Stability framework and analysis}
+% PARTNER TODO: discrete energy estimates, non-accumulation, ergodicity,
+% exponential moment estimates, and scope of the assumptions.
+\textit{Reserved for the partner's contribution.}
+
+\section{Finite-time numerical experiments}
+The strong metric is the root mean square terminal difference on common
+Brownian paths against a fine drift-tamed Euler reference:
+\[
+\widehat e_s=(M^{-1}\sum_{i=1}^M\|x_T^{(i)}-x_{T,\mathrm{ref}}^{(i)}\|^2)^{1/2}.
+\]
+Two weak observables are $\varphi_1(x)=\cos(x_1)$ and
+$\varphi_2(x)=\|x\|^2$. We report both paired signed differences against the fine
+path reference and direct Monte Carlo differences against a deterministic
+backward-Kolmogorov PDE reference. The latter solves the scalar backward
+equation using time reversal, finite differences and Crank--Nicolson, with
+domain and grid refinement. Confidence intervals quantify sampling
+uncertainty; neither numerical reference is claimed to be exact.
+Work is counted as drift evaluations plus update count, with both accepted
+and rejected candidates accounted for.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.95\linewidth]{results/strong_convergence.pdf}
+\caption{Terminal strong error versus discretisation parameter and work.}
+\end{figure}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.95\linewidth]{results/weak_convergence.pdf}
+\caption{Signed weak-error estimates for cosine and energy. Error bars denote
+approximate 95\% sampling intervals.}
+\end{figure}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.9\linewidth]{results/adaptive_work.pdf}
+\caption{Effective step length and average number of executed steps.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.95\linewidth]{results/weak_rates.pdf}
+\caption{Absolute paired weak bias. The fits use levels whose signed sampling intervals exclude zero.}
+\end{figure}
+The capped extension uses the largest dyadic power of two no greater than
+$\min(1/8,\tau)$ as its maximum step and starts at index zero. The original
+controller starts with a previous step at most $\tau^2$. Both choices change
+between runs, so the comparison cannot isolate the effect of the cap.
+
+\subsection{Reconstruction of the double-well diagnostics}
+We repeat the diagnostics of Section 7 of \cite{lamba2007adaptive} with
+200 independent paths of length 200 per dimension. We choose $H=1$,
+$\tau=0.005$, $k_{-1}=0$ and initial coordinates $1/4$.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.84\linewidth]{results/fig_7_1.pdf}
+\caption{Reconstruction of Figure 7.1. Mean log step by state and time-weighted marginal density.}
+\end{figure}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.90\linewidth]{results/fig_7_2.pdf}
+\caption{Reconstruction of Figure 7.2. Frequencies of nominal accepted steps.}
+\end{figure}
+\section{Monte Carlo and multilevel Monte Carlo}
+For $P_\ell=\varphi(\overline X^{\tau_\ell}(T))$ and
+$\tau_\ell=\tau_0 2^{-\ell}$, ordinary MC estimates $\mathbb E[P_L]$ at the
+finest tolerance. MLMC uses the identity
+\[
+\mathbb E[P_L]=\mathbb E[P_0]+\sum_{\ell=1}^L\mathbb E[P_\ell-P_{\ell-1}].
+\]
+Adjacent levels are coupled by generating independent Brownian increments
+on the chronological union of their meshes; each path accumulates them
+until its own accepted endpoint. The coupling preserves the marginal
+Gaussian increment law because accepted lengths are chosen before the
+corresponding increments. Pilot and production samples are independent.
+Let $V_\ell$ and $C_\ell$ denote correction variance and expected work.
+For a sampling variance target $\varepsilon^2/2$, the continuous optimal
+allocation obtained by minimising $\sum_{\ell}C_\ell M_\ell$ is
+\[
+M_\ell=\left\lceil\frac{2}{\varepsilon^2}
+\sqrt{V_\ell/C_\ell}\sum_{j=0}^L\sqrt{V_jC_j}\right\rceil.
+\]
+Both estimators have the same finest-discretisation bias. The variance
+target alone is not a guarantee of total RMSE, which also includes this bias.
+The classical MLMC complexity theorem~\cite{giles2008mlmc} requires power-law
+bounds on bias, correction variance and expected work; we do not claim those
+rates for the original uncapped adaptive controller.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.95\linewidth]{results/mlmc_levels.pdf}
+\caption{Measured level variances, expected work and allocated production samples.}
+\end{figure}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.9\linewidth]{results/mc_vs_mlmc.pdf}
+\caption{MC and MLMC at the same finest tolerance, including pilot work.}
+\end{figure}
+
+\input{report/measured_results.tex}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.95\linewidth]{results/mc_sweep.pdf}
+\caption{Sampling work at three budgets before and after including pilot costs.}
+\end{figure}
+\section{Long-time simulations and adaptive symplectic scheme}
+% PARTNER TODO: Section 9 scheme, numerical occupation measures,
+% time-weighted histograms, burn-in, TV errors and stability discussion.
+\textit{Reserved for the partner's contribution.}
+
+\section{Combined discussion and conclusions}
+% TEAM TODO: merge with stability results before making overall conclusions.
+\textit{To be completed jointly after merging the two contributions.}

@@ -1,0 +1,11 @@
+{
+  "paths": 200,
+  "horizon": 200.0,
+  "tau": 0.005,
+  "hmax": 1.0,
+  "seed": 7190,
+  "bins": 250,
+  "radius": 2.5,
+  "initial": 0.25,
+  "initial_k": 0
+}

@@ -1,0 +1,44 @@
+{
+  "configuration": {
+    "paths": 4096,
+    "levels": 5,
+    "reference_h": 0.00048828125,
+    "pilot": 512,
+    "epsilon": 0.015,
+    "mlmc_levels": 5,
+    "hmax": 0.125,
+    "tau0": 0.25,
+    "horizon": 1.0,
+    "sigma": 1.0,
+    "batch": 1024,
+    "capped": false
+  },
+  "profile": "standard",
+  "seed": 20261229,
+  "dimension": 2,
+  "kappa": 0.0,
+  "initial": [
+    0.25,
+    0.5
+  ],
+  "T": 1.0,
+  "paths": 4096,
+  "tolerances": [
+    0.25,
+    0.125,
+    0.0625,
+    0.03125,
+    0.015625
+  ],
+  "reference_h": 0.00048828125,
+  "mlmc_levels": 5,
+  "pilot": 512,
+  "epsilon_sampling_budget": 0.015,
+  "skip_mlmc": false,
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "elapsed_seconds": 53.77756917800025,
+  "work_definition": "drift evaluations (including diagnostic) + updates; not wall time",
+  "disclaimer": "Finite-time study only. No stability/ergodicity results; no proof of original-controller rates."
+}
