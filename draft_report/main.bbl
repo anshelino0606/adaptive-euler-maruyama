@@ -1,0 +1,14 @@
+\begin{thebibliography}{1}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Lamba et~al.(2007)Lamba, Mattingly, and Stuart]{lamba2007adaptive}
+H.~Lamba, J.~C. Mattingly, and A.~M. Stuart.
+\newblock An adaptive euler--maruyama scheme for sdes: convergence and stability.
+\newblock \emph{IMA Journal of Numerical Analysis}, 27\penalty0 (3):\penalty0 479--506, 2007.
+\newblock \doi{10.1093/imanum/drl032}.
+
+\end{thebibliography}
