@@ -1,0 +1,637 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{microtype}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.0}
+\usepackage{titling}
+\setlength{\droptitle}{-2cm}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{listings}
+\usepackage{xcolor}
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    showstringspaces=false
+}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{float}
+
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[
+    colorlinks=true,
+    citecolor=blue,
+    linkcolor=blue,
+    urlcolor=blue
+]{hyperref}
+
+\setlength{\parindent}{-2pt}
+\setlength{\parskip}{3pt}
+
+\title{
+    \textbf{An Adaptive Euler--Maruyama Scheme for Stochastic Differential Equations: Convergence and Stability}}
+
+\author{
+    Name\\
+    \small Numerical Integration of Stochastic Differential Equations\\
+    \small Fall Semester 2026
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+\vspace{-2cm}
+
+\begin{abstract}
+This report studies an adaptive Euler--Maruyama scheme
+for stochastic differential equations, as proposed by
+Lamba et al.~\cite{lamba2007adaptive}. The method adjusts
+the time-step size according to the variation of the drift
+coefficient, with the aim of improving the stability of
+explicit numerical integration. Its convergence properties
+and long-time behaviour are examined, including the
+preservation of ergodicity. Numerical experiments are presented
+to illustrate the performance of the adaptive scheme.
+\end{abstract}
+
+\section{Introduction}
+
+The main motivation of Lamba et al.~\cite{lamba2007adaptive}
+is that fixed-step Euler--Maruyama may fail to preserve the
+long-time stability of dissipative and ergodic SDEs, since
+time discretisation can destroy the mean dissipativity of
+the underlying system. Hence the method try preserve long-time properties,
+such as ergodicity and exponential moment bounds, while retaining explicit
+scheme structure rather than relying on expensive implicit methods.
+
+The adaptive strategy controls the time step requiring
+$\left|f(x_n+\Delta_n f(x_n))-f(x_n)\right|\leq\tau$,
+so that the forward Euler drift update remains close to a
+backward Euler step. This improves stability by restricting
+the step size when the drift changes significantly, while
+allowing larger steps when appropriate.
+
+Unlike adaptive methods that focus on the diffusion to
+control pathwise errors, this approach adapts the drift
+because it governs the dissipative behaviour and hence the
+long-time stability of the system. The authors also suggest
+that combining drift- and diffusion-based criteria could
+provide both advantages.
+
+Two main objectives: establish strong
+mean-square convergence as $\tau\to0$, even though time steps need not vanish everywhere, and
+preservation of long-time properties: ergodicity and exponential moment bounds.
+
+\section{Problem Formulation}
+
+We consider an It\^o stochastic differential equation with deterministic intial condition of the form:
+\begin{equation}\label{eq:sde}
+    \mathrm{d}x(t)
+    = f(x(t))\,\mathrm{d}t
+    + g(x(t))\,\mathrm{d}W(t),
+    \qquad x(0)=X
+\end{equation}
+here $x(t)\in\mathbb{R}^m$, $W(t)$ is a $d$-dimensional
+Brownian motion, $f:\mathbb{R}^m\to\mathbb{R}^m$ drift and
+$g:\mathbb{R}^m\to\mathbb{R}^{m\times d}$ diffusion coefficient, with $f,g\in C^2$. Boundedness
+and invertibility assumptions are imposed on the diffusion
+coefficient. $|\cdot|$ denotes either Euclidean vector
+norm or Frobenius matrix norm, as required.
+
+\section{Adaptive Euler--Maruyama Scheme}
+
+The adaptive Euler--Maruyama scheme modifies the scheme by selecting time step as per change in drift. Let the input parameters: $\Delta_{\max}>0$ dentote the
+maximum allowed time step for SDE, $\tau>0$ be the max error tolerance, $K\in\mathbb{Z}_+$ be initial step-size. The algorithm is defined by
+\begin{align}
+    k_n &= G(x_n, k_{n-1}), \qquad k_{-1} = K, \qquad \Delta_n = 2^{-k_n}\Delta_{\max}, \\
+    x_{n+1} &= H(x_n, \Delta_n) + \sqrt{\Delta_n}\,g(x_n)\eta_{n+1}, \qquad x_0 = X, \qquad H(x, h) = x + hf(x), \\
+    G(x, l) &= \min\bigl\{k\in\mathbb{Z}_+:\; |f(H(x,2^{-k}\Delta_{\max}))-f(x)| \leq \tau,\quad k \leq l-1\bigr\}.
+    \label{eq:adaptive_em}
+\end{align}
+Here, $k_n$ is the step-size index, $G$ the step-selection
+function, $H$ the forward Euler drift update, and $l$ the
+previous step-size index. The random vectors
+$\{\eta_n\}_{n\geq1}$ are i.i.d. with
+$\eta_n\sim\mathcal{N}(0,I_d)$, where $I_d$ is the
+$d$-dimensional identity matrix. The initial condition
+$X$ is deterministic, and the $\tau$-criterion limits
+variation of the drift at each step. The function $G$ selects the smallest $k\leq l-1$ satisfying
+the $\tau$-criterion, choosing the largest
+admissible $\Delta_n$ while ensuring
+$\Delta_n\leq 2\Delta_{n-1}$.
+Introducing the intermediate Euler approximation, the update can be written as
+\begin{equation}
+    x_n^* = x_n + \Delta_n f(x_n), \qquad
+    x_{n+1} = x_n^* + \sqrt{\Delta_n}\,g(x_n)\eta_{n+1}.
+\end{equation}
+The adaptive criterion and the restriction on $k_n$ therefore enforce
+\begin{equation}
+    |f(x_n^*)-f(x_n)|\leq\tau, \qquad
+    \Delta_n\leq\min\{2\Delta_{n-1},\Delta_{\max}\}.
+\end{equation}
+
+Let $\mathcal{F}_n$ be the $\sigma$-algebra generated by the first $n$ steps of $(x_n, k_{n-1})$, and let $t_0 = 0$, $t_n = t_{n-1} + \Delta_{n-1}$ be discrete times. For a fixed $\delta > 0$, define the stopping times $N_j(\delta)$ by
+\begin{align}
+    N_0 &= 0, \qquad
+    N_j = \inf\{n \geq 0 : t_n \geq \delta + t_{N_{j-1}}\} \quad (j \geq 1), \\
+    \delta^- &:= \delta \leq t_{N_j} - t_{N_{j-1}} \leq \delta + \Delta_{\max} := \delta^+, \label{eq:stopping_bounds}
+\end{align}
+which are almost surely finite under dissipativity condition and satisfy~\eqref{eq:stopping_bounds}.
+
+Here, $\sqrt{\Delta_n}\,\eta_{n+1} = W(t_{n+1}) - W(t_n)$, with $y_j = x_{N_j + 1}$, $l_j = k_{N_j}$, and $\mathcal{G}_j = \mathcal{F}_{N_j}$. Two interpolants of the numerical solution are defined: (1) piecewise-constant interpolant and (2) continuous-time interpolant given by
+\begin{align}
+    X(t) &= x_n, \qquad t \in [t_n, t_{n+1}), \\
+    \bar{X}(t) &= X + \int_0^t f(X(s))\,\mathrm{d}s + \int_0^t g(X(s))\,\mathrm{d}W(s).
+\end{align}
+
+Thus, for $t \in [t_n, t_{n+1})$ with $\alpha_n(t) = (t - t_n)/(t_{n+1} - t_n) \in [0, 1)$,
+\begin{align}
+    \bar{X}(t) &= x_n + (t - t_n)f(x_n) + g(x_n)\bigl(W(t) - W(t_n)\bigr) \nonumber \\
+    \bar{X}(t)  &= \bigl(1 - \alpha_n(t)\bigr)x_n + \alpha_n(t)x_n^* + g(x_n)\bigl(W(t) - W(t_n)\bigr) \label{eq:continuous_interpolant}
+\end{align}
+
+For $x\in\mathbb{R}^m$, define the minimum step-size index
+$k^*(x)$ for which the $\tau$-criterion holds for all
+$l\geq k$, and let $k^*(B)$ denote its supremum over
+$B\subset\mathbb{R}^m$:
+\begin{equation}
+    k^*(x) = \min\bigl\{k \in \mathbb{Z}_+ :
+    |f(H(x,2^{-l}\Delta_{\max}))-f(x)|\leq\tau
+    \quad \forall\,l\geq k\bigr\},
+    \qquad
+    k^*(B)=\sup_{x\in B}k^*(x).
+\end{equation}
+By continuity of $f$, $k^*(B)$ is finite whenever $B$ is bounded.
+
+\section{Convergence Framework}
+
+\section{Convergence Analysis}
+
+\section{Stability Framework}
+
+The drift is assumed to satisfy the dissipativity condition with finite constants $\alpha, \beta > 0$:
+\begin{equation}
+    \langle f(x), x \rangle \leq \alpha - \beta |x|^2, \qquad x \in \mathbb{R}^m,
+    \label{eq:dissipativity}
+\end{equation}
+where $m = d$ and the diffusion matrix $g$ is globally bounded and globally invertible. It is also assumed that $\tau < 2\beta$ and that there exists at least one point $y \in \mathbb{R}^m$ satisfying $k^*(y) = G(y, 1)$.
+
+By the boundedness of $g$, there exist a function $\sigma(x)$ and constants $\sigma, a > 0$ such that, for $\eta \sim \mathcal{N}(0, I_d)$ independent of $x$,
+\begin{equation}
+    \mathbb{E}|g(x)\eta|^2 := \sigma^2(x) \leq \sigma^2, \qquad
+    \mathbb{E}\bigl||g(x)\eta|^2 - \sigma^2(x)\bigr|^2 \leq a\sigma^4.
+\end{equation}
+
+For the stability estimates, the following constants are introduced (with $\widetilde{\beta} > 0$ ensured by $\tau < 2\beta$):
+\begin{equation}
+\begin{aligned}
+    \widetilde{\alpha} &= \alpha + \frac{\tau}{2},
+    &\qquad \widetilde{\beta} &= \beta - \frac{\tau}{2},\\
+    \beta_n &= \frac{1}{1 + 2\widetilde{\beta}\Delta_n},
+    &\qquad \overline{\gamma} &= 1 + \widetilde{\beta}\Delta_{\max},
+\end{aligned}
+\end{equation}
+along with a constant $\gamma^- > 0$ chosen such that
+\begin{equation}
+    (1 + t)^{-1} \leq 1 - \gamma^- t \leq e^{-\gamma^- t}, \qquad t \in [0, 2\widetilde{\beta}\Delta_{\max}].
+\end{equation}
+
+To establish the stability bounds below, two martingale sequences are also introduced:
+\begin{equation}
+    M_n = \sum_{j=0}^{n-1} \xi_{j+1}, \qquad
+    \widetilde{M}_n = \sum_{j=0}^{n-1} \widetilde{\xi}_{j+1},
+\end{equation}
+where $\xi_{n+1} = 2\sqrt{\Delta_n}\,\langle x_n^*, g(x_n)\eta_{n+1}\rangle$ and $\widetilde{\xi}_{n+1} = \Delta_n\bigl(|g(x_n)\eta_{n+1}|^2 - \sigma^2(x_n)\bigr)$, with predictable quadratic variations bounded by
+\begin{equation}
+    \langle M \rangle_n \leq \sum_{j=0}^{n-1} 4\Delta_j |x_j^*|^2 \sigma^2, \qquad
+    \langle \widetilde{M} \rangle_n \leq \sum_{j=0}^{n-1} a\Delta_j^2 \sigma^4.
+\end{equation}
+
+\section{Stability Analysis}
+
+Under the dissipativity and diffusion assumptions above, the exact SDE solution exists for all $t > 0$ and is geometrically ergodic. The results below show that the adaptive Euler--Maruyama scheme inherits these long-time properties.
+
+\begin{theorem}[Finite Stopping Times]\label{thm:finite_stopping}
+The stopping times $N_j$ are almost surely finite.
+\end{theorem}
+
+\emph{Explanation:} This ensures that the adaptive step size cannot shrink indefinitely in a way that prevents the numerical trajectory from reaching arbitrary finite times.
+
+\begin{theorem}[Geometric Ergodicity]\label{thm:ergodicity}
+Assume $\delta > 5\Delta_{\max}$. The Markov chain $\{(y_j, l_j)\} = \{(x_{N_j+1}, k_{N_j})\}$ admits a unique invariant measure $\pi$. Moreover, for any measurable $h : \mathbb{R}^m \times \mathbb{Z}_+ \to \mathbb{R}$ satisfying $|h(y, l)| \leq 1 + |y|^2$, there exist constants $\lambda \in (0, 1)$ and $\kappa \in (0, \infty)$ such that
+\begin{equation}
+    \bigl|\mathbb{E}_{y_0, l_0} h(y_n, l_n) - \pi(h)\bigr| \leq \kappa \lambda^n \bigl(1 + |y_0|^2\bigr),
+\end{equation}
+where $\mathbb{E}_{y_0, l_0}$ denotes expectation for the Markov chain initialised at $(y_0, l_0)$.
+\end{theorem}
+
+The proof of Theorem~\ref{thm:ergodicity} relies on the following three lemmas.
+
+\begin{lemma}[One-Step Energy Bounds]\label{lem:one_step}
+The sequences $\{x_n^*\}$ and $\{x_n\}$ satisfy
+\begin{align}
+    |x_n^*|^2 &\leq |x_n|^2 + 2\Delta_n\bigl(\widetilde{\alpha} - \widetilde{\beta}|x_n^*|^2\bigr), \\
+    |x_{n+1}|^2 &\leq \beta_n |x_n|^2 + \Delta_n(2\widetilde{\alpha} + \sigma^2) + \xi_{n+1} + \widetilde{\xi}_{n+1}.
+\end{align}
+\end{lemma}
+
+\begin{lemma}[Foster--Lyapunov Drift Condition]\label{lem:drift}
+The sampled chain $\{y_j\}$ satisfies
+\begin{equation}
+    \mathbb{E}\bigl(|y_{j+1}|^2 \mid \mathcal{G}_j\bigr)
+    \leq \exp(-2\gamma^-\widetilde{\beta}\delta^-)|y_j|^2
+    + \exp(2\widetilde{\beta}\delta^+)(2\widetilde{\alpha} + \sigma^2)\delta^+.
+\end{equation}
+\end{lemma}
+
+\begin{lemma}[Minorization Condition]\label{lem:minorization}
+For any compact set $C \subset \mathbb{R}^m$ and $\delta > 5\Delta_{\max}$, there exist $\zeta > 0$, $y \in \mathbb{R}^m$, and $\varepsilon > 0$ such that the transition kernel $P(y_0, l_0, A)$ satisfies
+\begin{equation}
+    P(y_0, l_0, A) \geq \zeta \nu(A) \qquad \forall\, A \in \mathcal{B}(\mathbb{R}^m) \otimes \mathcal{B}(\mathbb{Z}_+), \;\; (y_0, l_0) \in C \times \mathbb{Z}_+,
+\end{equation}
+where $\nu(A_y \times A_l) = \operatorname{Leb}(B(y, \varepsilon) \cap A_y) \cdot \mathbf{1}\{k^*(y) \in A_l\}$ for measurable $A_y \subseteq \mathbb{R}^m$ and $A_l \subseteq \mathbb{Z}_+$.
+\end{lemma}
+
+\emph{Proof idea:} In Lemma~\ref{lem:one_step}, taking the inner product of $x_n^* = x_n + \Delta_n f(x_n)$ with $x_n^*$ and applying $|f(x_n^*) - f(x_n)| \leq \tau$ alongside~\eqref{eq:dissipativity} gives the first bound; squaring the update for $x_{n+1}$ gives the second. Multiplying by the integrating factor $\gamma_j = \prod_{l=0}^{j-1} \beta_l^{-1}$ and taking conditional expectations given $\mathcal{F}_{N_j}$ yields Lemma~\ref{lem:drift}. This condition yields tightness of the associated Krylov--Bogoljubov measures and controls the return times to bounded sets. For Lemma~\ref{lem:minorization}, invertibility of $g$ and the i.i.d.\ Gaussian increments steer the chain into $B(y, \varepsilon)$ with uniform positive probability while yielding $k_N = k^*(y)$. Together with the minorization condition in Lemma~\ref{lem:minorization}, Lemma~\ref{lem:drift} provides the basis for the coupling argument establishing geometric ergodicity in Theorem~\ref{thm:ergodicity}.
+
+\begin{theorem}[Exponential Moment Bound]\label{thm:exp_moment}
+There exist constants $\lambda > 0$ and $c > 0$ such that the continuous-time interpolant $\bar{X}(t)$ satisfies
+\begin{equation}
+    \mathbb{E}\exp\!\left(
+        \lambda \sup_{t \in [0, T]} |\bar{X}(t)|^2
+    \right)
+    \leq \exp(\lambda |X|^2 + cT).
+\end{equation}
+\end{theorem}
+
+The proof of Theorem~\ref{thm:exp_moment} uses the following pathwise bound and its stopping-time corollary.
+
+\begin{lemma}[Pathwise Supremum Bound]\label{lem:pathwise}
+With $C_0 = 2\widetilde{\alpha} + 4\sigma^4\Delta_{\max}$, the iterates satisfy
+\begin{equation}
+    |x_{n+1}|^2 \leq |X|^2 + C_0 t_{n+1} + M_{n+1} - \frac{\widetilde{\beta}}{2\sigma^2}\langle M \rangle_{n+1} + \widetilde{M}_{n+1} - 2\langle \widetilde{M} \rangle_{n+1},
+\end{equation}
+which yields the exponential tail bound $\mathbb{P}\bigl(\sup_{n \geq 0}\{|x_n|^2 - C_0 t_n\} \geq |X|^2 + A\bigr) \leq 2e^{-BA}$ for a constant $B(\sigma, \widetilde{\beta}) > 0$.
+\end{lemma}
+
+\begin{corollary}\label{cor:stopping_sup}
+For any stopping time $N$ with $0 \leq t_N \leq t^*$ almost surely, there exist universal constants $\lambda, C_1 > 0$ such that
+\begin{equation}
+    \mathbb{E}\exp\!\Bigl(\lambda \sup_{0 \leq n \leq N} |x_n|^2\Bigr) \leq C_1 \exp(\lambda |X|^2 + \lambda C_0 t^*).
+\end{equation}
+\end{corollary}
+
+\emph{Proof idea:} Summing the squared update with Lemma~\ref{lem:one_step} and applying the predictable quadratic variation bounds yields Lemma~\ref{lem:pathwise}; exponential martingale estimates then produce the tail bound and Corollary~\ref{cor:stopping_sup}. Setting $N = \inf\{n \geq 0 : t_n \geq T\}$ ensures $T \leq t_N \leq T + \Delta_{\max}$, and relating $\sup_{0 \leq t \leq t_N} |\bar{X}(t)|^2$ to $\sup_{0 \leq k \leq N} |x_k|^2$ and the Brownian increments via Lemma~\ref{lem:one_step} gives Theorem~\ref{thm:exp_moment} directly from Corollary~\ref{cor:stopping_sup}.
+
+% Preamble needs: amsmath, algorithm, algpseudocode, float, graphicx, xcolor, booktabs
+\section{Numerical Experiments}
+
+To investigate whether the adaptive numerical methods reproduce the
+long-time behaviour beyond the preceding theoretical assumptions,
+we simulate the damped--driven Langevin equation
+\begin{equation}
+    \mathrm{d}q = p\,\mathrm{d}t, \qquad
+    \mathrm{d}p = -\bigl[\delta(q)p + \Phi'(q)\bigr]\,\mathrm{d}t
+    + g(q)\,\mathrm{d}W,
+    \label{eq:langevin}
+\end{equation}
+where $\Phi(q) = \frac{1}{4}(1 - q^2)^2$, $2\delta(q) = g^2(q)$ and
+\begin{equation}
+    g(q) = c\,\frac{4(5q^2 + 1)}{5(q^2 + 1)}.
+\end{equation}
+We carry out the experiment of Lamba et al.~(2007). The paper states
+$g$ without a prefactor and reports no values for $\Delta_{\max}$, the
+final time, the initial condition, the burn-in, the histogram bins or the
+fixed step sizes, so we make our own choices. In particular we introduce
+$c = 0.12$, chosen by trial, which gives a more weakly damped version of
+their model. Results for the printed model ($c = 1$) are given in
+Appendix~\ref{app:printed}. Since
+$2\delta = g^2$ still holds, the invariant density is independent of $c$:
+\begin{equation}
+    \rho_{\mathrm{exact}}(q, p)
+    = \frac{1}{Z\sqrt{2\pi}}
+    \exp\!\left(-\Phi(q) - \frac{p^2}{2}\right),
+    \quad
+    \rho_q(q) = Z^{-1}e^{-\Phi(q)},
+    \quad
+    \rho_p(p) = \frac{1}{\sqrt{2\pi}}e^{-p^2/2},
+\end{equation}
+where $Z = \int_{-\infty}^{\infty} e^{-\Phi(q)}\,\mathrm{d}q$.
+Equation~\eqref{eq:langevin} is neither uniformly elliptic nor
+dissipative in the sense of \eqref{eq:dissipativity}, but it is
+hypoelliptic and satisfies a Foster--Lyapunov drift condition, and is
+geometrically ergodic.
+
+\subsection{Numerical Scheme Formulations}
+
+\begin{algorithm}[H]
+\caption{Adaptive Time-Stepping for the Langevin Equation (\textcolor{red!75!black}{EM} vs.\ \textcolor{blue!75!black}{Symplectic})}
+\label{alg:adaptive_langevin}
+\begin{algorithmic}[1]
+\Procedure{AdaptiveLangevin}{$q_0, p_0, T, \Delta_{\max}, \tau, \text{scheme}$}
+    \State $t_0 \gets 0$, $k_{-1} \gets 0$, $n \gets 0$
+    \While{$t_n < T$}
+        \State $k \gets \max(0, k_{n-1} - 1)$
+        \Loop
+            \State $\Delta \gets \min(2^{-k}\Delta_{\max},\, T - t_n)$; \quad $q^* \gets q_n + p_n \Delta$
+            \If{\textcolor{red!75!black}{scheme $=$ EM}}
+                \State \textcolor{red!75!black}{$p^* \gets p_n - (\Phi'(q_n)+\delta(q_n)p_n)\Delta$}
+                \State \textcolor{red!75!black}{$f \gets (p_n,\, -\Phi'(q_n)-\delta(q_n)p_n)$, \quad $\bar{f} \gets (p^*,\, -\Phi'(q^*)-\delta(q^*)p^*)$}
+            \Else \Comment{\textcolor{blue!75!black}{Symplectic}}
+                \State \textcolor{blue!75!black}{$p^* \gets p_n - (\Phi'(q^*)+\delta(q^*)p_n)\Delta$; \quad $(q_m,p_m) \gets \frac{1}{2}(q_n+q^*,\, p_n+p^*)$}
+                \State \textcolor{blue!75!black}{$f \gets (p_n,\, -\Phi'(q^*)-\delta(q^*)p_n)$, \quad $\bar{f} \gets (p_m,\, -\Phi'(q_m)-\delta(q_m)p_m)$}
+            \EndIf
+            \If{$\|f - \bar{f}\|_2 \leq \tau$} $\Delta_n \gets \Delta$, $k_n \gets k$; \textbf{break} \textbf{else} $k \gets k + 1$ \EndIf
+        \EndLoop
+        \State Draw $\eta_{n+1} \sim \mathcal{N}(0, 1)$; \quad $q_{n+1} \gets q^*$
+        \State $p_{n+1} \gets p^* + \bigl(\text{\textcolor{red!75!black}{$g(q_n)$ if EM} else \textcolor{blue!75!black}{$g(q^*)$}}\bigr)\sqrt{\Delta_n}\,\eta_{n+1}$
+        \State $t_{n+1} \gets t_n + \Delta_n$, \quad $n \gets n + 1$
+    \EndWhile
+    \State \textbf{return} $\{(q_n, p_n, \Delta_n)\}$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+The step-size criterion does not depend on the Brownian increment, so
+rejected steps require no Brownian bridge construction.
+
+\subsection{Simulation Setup and Results}
+
+All simulations start at $(q_0, p_0) = (0, 0)$ and run to $T = 10^5$
+with burn-in $T_{\mathrm{burn}} = 10^2$, using $\Delta_{\max} = 1$
+(the paper reports no value). Marginal distributions
+are shown for
+$\tau \in \{0.001, 0.0025, 0.01, 0.025, 0.05, 0.075, 0.2, 0.5\}$
+(adaptive EM) and
+$\tau \in \{0.001, 0.0075, 0.05, 0.075, 0.2, 0.75\}$
+(adaptive symplectic). Errors are computed for twelve tolerances in
+$[10^{-3}, 0.75]$, and for both fixed-step schemes with seven
+logarithmically spaced step sizes in $[2.5 \times 10^{-4}, 0.15]$.
+
+Histograms use 120 bins on $[-4,4]$ for $q$ and 160 bins on $[-8,8]$
+for $p$. Each state $(q_n,p_n)$ is weighted by the length of
+$[t_n, t_{n+1}] \cap [T_{\mathrm{burn}}, T]$, normalised by
+$T - T_{\mathrm{burn}}$. Accuracy is measured by the discrete total
+variation distance
+\begin{equation}
+    \mathrm{TV} = \frac{1}{2}\sum_{i}
+    \bigl|h_i - \rho_{\mathrm{marg}}(x_i)\bigr|\,\Delta x,
+\end{equation}
+where $\rho_{\mathrm{marg}}$ is $\rho_q$ or $\rho_p$. The paper reports
+the $L^1$ distance, which is twice this quantity.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.95\textheight]{figures/fig_3_langevin_em.pdf}
+    \caption{Time-weighted marginal distributions of $q$ (left) and $p$
+    (right) for the adaptive Euler--Maruyama scheme ($c = 0.12$).
+    Dashed curves show the exact invariant marginal densities.}
+    \label{fig:langevin_em}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_4_langevin_symplectic.pdf}
+    \caption{Time-weighted marginal distributions of $q$ (left) and $p$
+    (right) for the adaptive symplectic scheme ($c = 0.12$).
+    Dashed curves show the exact invariant marginal densities.}
+    \label{fig:langevin_symplectic}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_5_langevin_tv.pdf}
+    \caption{Total variation errors against the tolerance and the average
+    number of steps per unit time ($c = 0.12$). Adaptive points are
+    joined in order of $\tau$.}
+    \label{fig:langevin_tv}
+\end{figure}
+
+With these choices our results match those of the paper qualitatively.
+At small $\tau$ both adaptive schemes reproduce the invariant densities,
+and the error grows with $\tau$. Adaptive Euler--Maruyama develops
+bimodal momentum distributions at large $\tau$, while the adaptive
+symplectic scheme stays closer to the exact densities. The histograms of
+$q$ also show dips near $|q| \approx 0.6$ at larger $\tau$. A likely
+reason is that $\Phi''(q) = 3q^2 - 1$ vanishes at $|q| = 1/\sqrt{3}$,
+which weakens the drift-based error indicator and permits larger steps
+there.
+
+We therefore reach the following conclusions, using
+Figure~\ref{fig:langevin_tv} and Tables~\ref{tab:adaptive}
+and~\ref{tab:fixed}.
+\begin{itemize}
+    \item As in the paper, the fixed-step symplectic scheme is very
+    efficient at small step sizes. In our runs it also remains accurate
+    at the largest step sizes tested.
+    \item As in the paper, the adaptive symplectic scheme is more
+    efficient than adaptive Euler--Maruyama: at every tolerance tested it
+    gives a smaller error with fewer steps. It also outperforms fixed-step
+    Euler--Maruyama at moderate cost; at small step sizes the errors are
+    comparable.
+    \item The adaptive symplectic scheme is more robust in $\tau$ than
+    adaptive Euler--Maruyama, although the fixed-step symplectic scheme
+    is the most robust method in our tests.
+    \item Fixed-step Euler--Maruyama blew up for
+    $\Delta t \geq 6.1 \times 10^{-3}$, whereas the adaptive schemes
+    completed at all tolerances.
+\end{itemize}
+The adaptive schemes were not optimised, and each case was run with a
+single seed, so small differences in error should not be over-interpreted.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{minipage}[t]{0.53\textwidth}
+\centering
+\caption{Adaptive schemes ($c = 0.12$, $\Delta_{\max} = 0.5$).}
+\label{tab:adaptive}
+\begin{tabular}{c rcc rcc}
+\toprule
+ & \multicolumn{3}{c}{Adaptive EM} & \multicolumn{3}{c}{Adaptive symp.} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$\tau$ & Steps & TV$(q)$ & TV$(p)$ & Steps & TV$(q)$ & TV$(p)$ \\
+\midrule
+0.001 & 3403 & 0.0063 & 0.0087 & 1684 & 0.0046 & 0.0068 \\
+0.005 &  702 & 0.0124 & 0.0222 &  337 & 0.0065 & 0.0105 \\
+0.01  &  358 & 0.0142 & 0.0197 &  170 & 0.0085 & 0.0121 \\
+0.05  &   88 & 0.0709 & 0.1136 &   38 & 0.0468 & 0.0634 \\
+0.1   &   59 & 0.1275 & 0.2301 &   21 & 0.0786 & 0.1038 \\
+0.2   &   55 & 0.2280 & 0.4510 &   14 & 0.1425 & 0.2225 \\
+0.5   &   77 & 0.4413 & 0.7818 &    8 & 0.1907 & 0.3606 \\
+0.75  &  124 & 0.5484 & 0.8048 &    6 & 0.2142 & 0.3477 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.44\textwidth}
+\centering
+\caption{Fixed-step schemes ($c = 0.12$).}
+\label{tab:fixed}
+\begin{tabular}{r r cc cc}
+\toprule
+ & & \multicolumn{2}{c}{Fixed EM} & \multicolumn{2}{c}{Fixed symp.} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+$\Delta t$ & Steps & TV$(q)$ & TV$(p)$ & TV$(q)$ & TV$(p)$ \\
+\midrule
+2.50e-4 & 4000 & 0.0081 & 0.0072 & 0.0084 & 0.0120 \\
+7.26e-4 & 1377 & 0.0053 & 0.0071 & 0.0062 & 0.0095 \\
+2.11e-3 &  474 & 0.0187 & 0.0369 & 0.0068 & 0.0101 \\
+6.12e-3 &  163 & \multicolumn{2}{c}{blow-up} & 0.0083 & 0.0112 \\
+1.78e-2 &   56 & \multicolumn{2}{c}{blow-up} & 0.0108 & 0.0069 \\
+5.17e-2 &   19 & \multicolumn{2}{c}{blow-up} & 0.0081 & 0.0095 \\
+1.50e-1 &    7 & \multicolumn{2}{c}{blow-up} & 0.0044 & 0.0056 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\subsection{Double-Well Stability Experiments}
+
+We examine numerical stability on the double-well SDE $\mathrm{d}X(t) = (X(t) - X(t)^3)\,\mathrm{d}t + \sigma\,\mathrm{d}W(t)$ ($\sigma > 0$), whose drift $f(x) = x - x^3$ has stable equilibria at $x = \pm 1$ and an unstable equilibrium at $x = 0$, driving trajectories into the wells while noise induces transitions between them.
+
+\paragraph{Lyapunov function and drift condition.}
+For $V(x) = x^2$, the deterministic Lyapunov drift is $V'(x)f(x) = 2x^2 - 2x^4$ (positive for $0 < |x| < 1$, negative for $|x| > 1$), and the infinitesimal generator is $\mathcal{L}V(x) = V'(x)f(x) + \frac{\sigma^2}{2}V''(x) = 2x^2 - 2x^4 + \sigma^2$. Because the negative quartic term dominates at large $|x|$, there exist $C, c > 0$ such that the Foster--Lyapunov condition $\mathcal{L}V(x) \leq C - cV(x)$ holds for all $x \in \mathbb{R}$, guaranteeing dissipativity outside a bounded region. As shown in Figure~\ref{fig:double_well_lyapunov}, the diffusion constant $\sigma^2$ shifts $\mathcal{L}V$ upward near the origin, but the curve turns sharply negative beyond $|x| \approx 1$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/lyapunov_drift.pdf}
+    \caption{\textbf{Lyapunov drift and infinitesimal generator for the double-well system.} \textbf{Left:} Deterministic drift $V'(x)f(x) = 2x^2 - 2x^4$. \textbf{Right:} Infinitesimal generator $\mathcal{L}V(x) = 2x^2 - 2x^4 + \sigma^2$ and its dissipative upper-bound behaviour.}
+    \label{fig:double_well_lyapunov}
+\end{figure}
+
+\paragraph{Mean-square and exponential-moment behaviour.}
+The Lyapunov condition implies the mean-square bound $\mathbb{E}|X(t)|^2 \leq e^{-ct}|X(0)|^2 + \frac{C}{c}(1 - e^{-ct})$, showing that the initial-condition term decays exponentially while the second moment remains bounded by $C/c$. Stronger pathwise control is given by the exponential-moment estimate $\mathbb{E}\exp\bigl(\lambda \sup_{0 \leq t \leq T}|\bar{X}(t)|^2\bigr) \leq \exp(\lambda|X(0)|^2 + cT)$ for suitable $\lambda, c > 0$ (Theorem~\ref{thm:exp_moment}).
+
+In Figure~\ref{fig:double_well_moment_bounds}(a), the fixed-step, adaptive, and capped adaptive Euler--Maruyama schemes all stay safely below the continuous SDE Lyapunov bound, with the second moment levelling off as expected. In panel~(b), all three schemes grow much more slowly than the illustrative exponential envelope ($c = 0.15$) and plateau over the tested time horizon $T \in [0, 10]$, confirming that large pathwise excursions remain well controlled.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/stability_curve.pdf}
+        \caption{\textbf{Mean-square moment.}}
+        \label{fig:double_well_ms}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/exponential_moment.pdf}
+        \caption{\textbf{Exponential supremum moment.}}
+        \label{fig:double_well_exp}
+    \end{subfigure}
+    \caption{\textbf{Mean-square and exponential-moment behaviour for the double-well problem.} \textbf{(a)} Expected mean-square moment $\mathbb{E}[|X_t|^2]$ and the continuous SDE Lyapunov bound. \textbf{(b)} Exponential supremum moment $\mathbb{E}[\exp(\lambda\sup_{0\leq s\leq T}|X_s|^2)]$ versus time horizon $T$ against an illustrative envelope ($c = 0.15$).}
+    \label{fig:double_well_moment_bounds}
+\end{figure}
+
+\section{Conclusions}
+
+\appendix
+\section{Langevin results without sensitivity factor}
+\label{app:printed}
+
+Here we keep $c = 1$ and settings as in the main text ($\Delta_{\max} = 1$). In this strongly
+damped regime the large errors and bimodal distributions at large $\tau$
+do not appear, the adaptive symplectic scheme shows no clear advantage
+over adaptive Euler--Maruyama, and the fixed-step schemes reach a given
+error in $p$ with fewer steps than the adaptive ones.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.95\textheight]{figures/fig_3_langevin_em_1.pdf}
+    \caption{Adaptive Euler--Maruyama marginals, $c = 1$.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_4_langevin_symplectic_1.pdf}
+    \caption{Adaptive symplectic marginals, $c = 1$.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_5_langevin_tv_1.pdf}
+    \caption{Total variation errors, $c = 1$.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{minipage}[t]{0.53\textwidth}
+\centering
+\caption{Adaptive schemes ($c = 1$, $\Delta_{\max} = 0.5$).}
+\label{tab:adaptive_c1}
+\begin{tabular}{c rcc rcc}
+\toprule
+ & \multicolumn{3}{c}{Adaptive EM} & \multicolumn{3}{c}{Adaptive symp.} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$\tau$ & Steps & TV$(q)$ & TV$(p)$ & Steps & TV$(q)$ & TV$(p)$ \\
+\midrule
+0.001 & 10891 & 0.0059 & 0.0035 & 7463 & 0.0061 & 0.0037 \\
+0.005 &  2161 & 0.0047 & 0.0060 & 1482 & 0.0067 & 0.0108 \\
+0.01  &  1075 & 0.0059 & 0.0101 &  733 & 0.0081 & 0.0167 \\
+0.05  &   213 & 0.0116 & 0.0267 &  145 & 0.0127 & 0.0403 \\
+0.1   &   106 & 0.0170 & 0.0390 &   72 & 0.0145 & 0.0559 \\
+0.2   &    54 & 0.0230 & 0.0505 &   35 & 0.0448 & 0.0657 \\
+0.5   &    23 & 0.0316 & 0.0598 &   14 & 0.0576 & 0.0642 \\
+0.75  &    16 & 0.0382 & 0.0602 &   10 & 0.0559 & 0.0582 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.44\textwidth}
+\centering
+\caption{Fixed-step schemes ($c = 1$).}
+\label{tab:fixed_c1}
+\begin{tabular}{r r cc cc}
+\toprule
+ & & \multicolumn{2}{c}{Fixed EM} & \multicolumn{2}{c}{Fixed symp.} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+$\Delta t$ & Steps & TV$(q)$ & TV$(p)$ & TV$(q)$ & TV$(p)$ \\
+\midrule
+2.50e-4 & 4000 & 0.0051 & 0.0020 & 0.0050 & 0.0020 \\
+7.26e-4 & 1377 & 0.0057 & 0.0017 & 0.0055 & 0.0017 \\
+2.11e-3 &  474 & 0.0052 & 0.0018 & 0.0049 & 0.0018 \\
+6.12e-3 &  163 & 0.0051 & 0.0024 & 0.0057 & 0.0019 \\
+1.78e-2 &   56 & 0.0037 & 0.0073 & 0.0097 & 0.0056 \\
+5.17e-2 &   19 & 0.0170 & 0.0228 & 0.0122 & 0.0181 \\
+1.50e-1 &    7 & 0.0427 & 0.0677 & 0.0516 & 0.0602 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+% \section{Code Excerpt}
+
+% \lstinputlisting[firstline=5, lastline=118]{code/numericals.py}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
