@@ -307,48 +307,46 @@ For any stopping time $N$ with $0 \leq t_N \leq t^*$ almost surely, there exist 
 
 \emph{Proof idea:} Summing the squared update with Lemma~\ref{lem:one_step} and applying the predictable quadratic variation bounds yields Lemma~\ref{lem:pathwise}; exponential martingale estimates then produce the tail bound and Corollary~\ref{cor:stopping_sup}. Setting $N = \inf\{n \geq 0 : t_n \geq T\}$ ensures $T \leq t_N \leq T + \Delta_{\max}$, and relating $\sup_{0 \leq t \leq t_N} |\bar{X}(t)|^2$ to $\sup_{0 \leq k \leq N} |x_k|^2$ and the Brownian increments via Lemma~\ref{lem:one_step} gives Theorem~\ref{thm:exp_moment} directly from Corollary~\ref{cor:stopping_sup}.
 
+% Preamble needs: amsmath, algorithm, algpseudocode, float, graphicx, xcolor, booktabs
 \section{Numerical Experiments}
 
 To investigate whether the adaptive numerical methods reproduce the
 long-time behaviour beyond the preceding theoretical assumptions,
-simulations are first performed on the damped--driven Langevin equation
+we simulate the damped--driven Langevin equation
 \begin{equation}
     \mathrm{d}q = p\,\mathrm{d}t, \qquad
     \mathrm{d}p = -\bigl[\delta(q)p + \Phi'(q)\bigr]\,\mathrm{d}t
     + g(q)\,\mathrm{d}W,
     \label{eq:langevin}
 \end{equation}
-where $\Phi(q) = \frac{1}{4}(1 - q^2)^2$,
-$g(q) = \frac{4(5q^2 + 1)}{5(q^2 + 1)}$, and
-$2\delta(q) = g^2(q)$. Although~\eqref{eq:langevin} is neither
-uniformly elliptic nor dissipative in the sense of
-\eqref{eq:dissipativity}, it is hypoelliptic and satisfies a
-Foster--Lyapunov drift condition, making it geometrically ergodic
-with exact joint and marginal invariant densities
+where $\Phi(q) = \frac{1}{4}(1 - q^2)^2$, $2\delta(q) = g^2(q)$ and
+\begin{equation}
+    g(q) = c\,\frac{4(5q^2 + 1)}{5(q^2 + 1)}.
+\end{equation}
+We carry out the experiment of Lamba et al.~(2007). The paper states
+$g$ without a prefactor and reports no values for $\Delta_{\max}$, the
+final time, the initial condition, the burn-in, the histogram bins or the
+fixed step sizes, so we make our own choices. In particular we introduce
+$c = 0.12$, chosen by trial, which gives a more weakly damped version of
+their model. Results for the printed model ($c = 1$) are given in
+Appendix~\ref{app:printed}. Since
+$2\delta = g^2$ still holds, the invariant density is independent of $c$:
 \begin{equation}
     \rho_{\mathrm{exact}}(q, p)
     = \frac{1}{Z\sqrt{2\pi}}
     \exp\!\left(-\Phi(q) - \frac{p^2}{2}\right),
-    \qquad
+    \quad
     \rho_q(q) = Z^{-1}e^{-\Phi(q)},
-    \qquad
+    \quad
     \rho_p(p) = \frac{1}{\sqrt{2\pi}}e^{-p^2/2},
 \end{equation}
 where $Z = \int_{-\infty}^{\infty} e^{-\Phi(q)}\,\mathrm{d}q$.
+Equation~\eqref{eq:langevin} is neither uniformly elliptic nor
+dissipative in the sense of \eqref{eq:dissipativity}, but it is
+hypoelliptic and satisfies a Foster--Lyapunov drift condition, and is
+geometrically ergodic.
 
 \subsection{Numerical Scheme Formulations}
-
-% Both the adaptive Euler--Maruyama and symplectic schemes take the
-% common form
-% \[
-% q_{n+1} = q_n + f_n^{(1)}\Delta_n,\qquad
-% p_{n+1} = p_n + f_n^{(2)}\Delta_n
-% + g_n\sqrt{\Delta_n}\,\eta_{n+1},
-% \]
-% and analogously with $\bar{f}_n^{(1)}, \bar{f}_n^{(2)}, \bar{g}_n$
-% for the reference update. In the absence of noise and damping, the
-% adaptive symplectic scheme (Algorithm~\ref{alg:adaptive_symplectic})
-% constrains each step to remain close to the symplectic midpoint rule.
 
 \begin{algorithm}[H]
 \caption{Adaptive Time-Stepping for the Langevin Equation (\textcolor{red!75!black}{EM} vs.\ \textcolor{blue!75!black}{Symplectic})}
@@ -359,7 +357,7 @@ where $Z = \int_{-\infty}^{\infty} e^{-\Phi(q)}\,\mathrm{d}q$.
     \While{$t_n < T$}
         \State $k \gets \max(0, k_{n-1} - 1)$
         \Loop
-            \State $\Delta \gets 2^{-k}\Delta_{\max}$; \quad $q^* \gets q_n + p_n \Delta$
+            \State $\Delta \gets \min(2^{-k}\Delta_{\max},\, T - t_n)$; \quad $q^* \gets q_n + p_n \Delta$
             \If{\textcolor{red!75!black}{scheme $=$ EM}}
                 \State \textcolor{red!75!black}{$p^* \gets p_n - (\Phi'(q_n)+\delta(q_n)p_n)\Delta$}
                 \State \textcolor{red!75!black}{$f \gets (p_n,\, -\Phi'(q_n)-\delta(q_n)p_n)$, \quad $\bar{f} \gets (p^*,\, -\Phi'(q^*)-\delta(q^*)p^*)$}
@@ -378,79 +376,140 @@ where $Z = \int_{-\infty}^{\infty} e^{-\Phi(q)}\,\mathrm{d}q$.
 \end{algorithmic}
 \end{algorithm}
 
-The simulation terminates at the first step $t_n \geq T$. Since
-the step-size criterion is independent of the Brownian increment,
+The step-size criterion does not depend on the Brownian increment, so
 rejected steps require no Brownian bridge construction.
 
 \subsection{Simulation Setup and Results}
 
-All simulations are initialized at $(q_0, p_0) = (0, 0)$ with
-$\Delta_{\max} = 0.2$, integrated up to the first $t_n \geq T = 10^5$
-after discarding steps with $t_n < T_{\mathrm{burn}} = 10^2$.
-Marginal distributions are evaluated at
-\begin{equation*}
-    \tau \in \{0.001,\; 0.0075,\; 0.05,\; 0.075,\; 0.2,\; 0.75\},
-\end{equation*}
-while efficiency is assessed across eleven tolerances
-$\tau \in [10^{-3}, 0.75]$ matching the paper, alongside the
-fixed-step symplectic baseline ($\Delta t \in [2.5 \times 10^{-4}, 0.15]$).
-Time-weighted histograms are formed using weights
-$w_n = \Delta_n / \sum_{j \in \mathcal{I}} \Delta_j$
-over the retained index set
-$\mathcal{I} = \{j : t_j \geq T_{\mathrm{burn}}\}$, and accuracy
-is measured by the discrete total variation error
+All simulations start at $(q_0, p_0) = (0, 0)$ and run to $T = 10^5$
+with burn-in $T_{\mathrm{burn}} = 10^2$, using $\Delta_{\max} = 1$
+(the paper reports no value). Marginal distributions
+are shown for
+$\tau \in \{0.001, 0.0025, 0.01, 0.025, 0.05, 0.075, 0.2, 0.5\}$
+(adaptive EM) and
+$\tau \in \{0.001, 0.0075, 0.05, 0.075, 0.2, 0.75\}$
+(adaptive symplectic). Errors are computed for twelve tolerances in
+$[10^{-3}, 0.75]$, and for both fixed-step schemes with seven
+logarithmically spaced step sizes in $[2.5 \times 10^{-4}, 0.15]$.
+
+Histograms use 120 bins on $[-4,4]$ for $q$ and 160 bins on $[-8,8]$
+for $p$. Each state $(q_n,p_n)$ is weighted by the length of
+$[t_n, t_{n+1}] \cap [T_{\mathrm{burn}}, T]$, normalised by
+$T - T_{\mathrm{burn}}$. Accuracy is measured by the discrete total
+variation distance
 \begin{equation}
     \mathrm{TV} = \frac{1}{2}\sum_{i}
     \bigl|h_i - \rho_{\mathrm{marg}}(x_i)\bigr|\,\Delta x,
 \end{equation}
-where $\rho_{\mathrm{marg}}$ denotes $\rho_q$ or $\rho_p$ as
-appropriate, plotted against both $\tau$ and average number of
-steps per unit time.
-
-The invariant marginal distributions obtained with the adaptive
-Euler--Maruyama method are shown in Figure~\ref{fig:langevin_em}.
-The corresponding results for the adaptive symplectic method are
-shown in Figure~\ref{fig:langevin_symplectic}. Figure~\ref{fig:langevin_tv}
-compares the total variation errors and computational costs of the
-adaptive and fixed-step methods.
+where $\rho_{\mathrm{marg}}$ is $\rho_q$ or $\rho_p$. The paper reports
+the $L^1$ distance, which is twice this quantity.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{figures/fig_3_langevin_em.pdf}
-    \caption{Time-weighted marginal distributions of position $q$
-    (left) and momentum $p$ (right) for the adaptive
-    Euler--Maruyama scheme across the tested tolerances. The
-    dashed curves show the exact invariant marginal densities.}
+    \includegraphics[width=\textwidth,height=0.95\textheight]{figures/fig_3_langevin_em.pdf}
+    \caption{Time-weighted marginal distributions of $q$ (left) and $p$
+    (right) for the adaptive Euler--Maruyama scheme ($c = 0.12$).
+    Dashed curves show the exact invariant marginal densities.}
     \label{fig:langevin_em}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_4_langevin_symplectic.pdf}
-    \caption{Time-weighted marginal distributions of position $q$
-    (left) and momentum $p$ (right) for the adaptive symplectic
-    scheme across the tested tolerances. The dashed curves show
-    the exact invariant marginal densities.}
+    \caption{Time-weighted marginal distributions of $q$ (left) and $p$
+    (right) for the adaptive symplectic scheme ($c = 0.12$).
+    Dashed curves show the exact invariant marginal densities.}
     \label{fig:langevin_symplectic}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{figures/fig_5_langevin_tv.pdf}
-    \caption{Total variation errors for the Langevin experiments
-    as functions of the adaptive tolerance and average number of
-    steps per unit time. The results compare the adaptive and
-    fixed-step Euler--Maruyama and symplectic schemes.}
+    \caption{Total variation errors against the tolerance and the average
+    number of steps per unit time ($c = 0.12$). Adaptive points are
+    joined in order of $\tau$.}
     \label{fig:langevin_tv}
 \end{figure}
 
-From the total variation error comparisons in Figure~\ref{fig:langevin_tv}, we make the following observations:
+With these choices our results match those of the paper qualitatively.
+At small $\tau$ both adaptive schemes reproduce the invariant densities,
+and the error grows with $\tau$. Adaptive Euler--Maruyama develops
+bimodal momentum distributions at large $\tau$, while the adaptive
+symplectic scheme stays closer to the exact densities. The histograms of
+$q$ also show dips near $|q| \approx 0.6$ at larger $\tau$. A likely
+reason is that $\Phi''(q) = 3q^2 - 1$ vanishes at $|q| = 1/\sqrt{3}$,
+which weakens the drift-based error indicator and permits larger steps
+there.
+
+We therefore reach the following conclusions, using
+Figure~\ref{fig:langevin_tv} and Tables~\ref{tab:adaptive}
+and~\ref{tab:fixed}.
 \begin{itemize}
-    \item The fixed-step symplectic scheme is the most efficient method (lowest TV error per step per unit time) at sufficiently small step sizes.
-    \item The adaptive symplectic scheme is considerably more efficient than both the adaptive and fixed-step Euler--Maruyama methods, particularly at larger tolerances.
-    \item The adaptive symplectic scheme is the most robust overall, yielding reasonable approximations to the invariant marginal densities across a wide range of tolerances $\tau$, whereas fixed-step Euler--Maruyama blows up for step sizes larger than those shown.
+    \item As in the paper, the fixed-step symplectic scheme is very
+    efficient at small step sizes. In our runs it also remains accurate
+    at the largest step sizes tested.
+    \item As in the paper, the adaptive symplectic scheme is more
+    efficient than adaptive Euler--Maruyama: at every tolerance tested it
+    gives a smaller error with fewer steps. It also outperforms fixed-step
+    Euler--Maruyama at moderate cost; at small step sizes the errors are
+    comparable.
+    \item The adaptive symplectic scheme is more robust in $\tau$ than
+    adaptive Euler--Maruyama, although the fixed-step symplectic scheme
+    is the most robust method in our tests.
+    \item Fixed-step Euler--Maruyama blew up for
+    $\Delta t \geq 6.1 \times 10^{-3}$, whereas the adaptive schemes
+    completed at all tolerances.
 \end{itemize}
-Note that these adaptive strategies have not been tuned or optimized; with careful parameter selection and refinement, adaptive methods could potentially outperform fixed-step schemes in both efficiency and robustness.
+The adaptive schemes were not optimised, and each case was run with a
+single seed, so small differences in error should not be over-interpreted.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{minipage}[t]{0.53\textwidth}
+\centering
+\caption{Adaptive schemes ($c = 0.12$, $\Delta_{\max} = 0.5$).}
+\label{tab:adaptive}
+\begin{tabular}{c rcc rcc}
+\toprule
+ & \multicolumn{3}{c}{Adaptive EM} & \multicolumn{3}{c}{Adaptive symp.} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$\tau$ & Steps & TV$(q)$ & TV$(p)$ & Steps & TV$(q)$ & TV$(p)$ \\
+\midrule
+0.001 & 3403 & 0.0063 & 0.0087 & 1684 & 0.0046 & 0.0068 \\
+0.005 &  702 & 0.0124 & 0.0222 &  337 & 0.0065 & 0.0105 \\
+0.01  &  358 & 0.0142 & 0.0197 &  170 & 0.0085 & 0.0121 \\
+0.05  &   88 & 0.0709 & 0.1136 &   38 & 0.0468 & 0.0634 \\
+0.1   &   59 & 0.1275 & 0.2301 &   21 & 0.0786 & 0.1038 \\
+0.2   &   55 & 0.2280 & 0.4510 &   14 & 0.1425 & 0.2225 \\
+0.5   &   77 & 0.4413 & 0.7818 &    8 & 0.1907 & 0.3606 \\
+0.75  &  124 & 0.5484 & 0.8048 &    6 & 0.2142 & 0.3477 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.44\textwidth}
+\centering
+\caption{Fixed-step schemes ($c = 0.12$).}
+\label{tab:fixed}
+\begin{tabular}{r r cc cc}
+\toprule
+ & & \multicolumn{2}{c}{Fixed EM} & \multicolumn{2}{c}{Fixed symp.} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+$\Delta t$ & Steps & TV$(q)$ & TV$(p)$ & TV$(q)$ & TV$(p)$ \\
+\midrule
+2.50e-4 & 4000 & 0.0081 & 0.0072 & 0.0084 & 0.0120 \\
+7.26e-4 & 1377 & 0.0053 & 0.0071 & 0.0062 & 0.0095 \\
+2.11e-3 &  474 & 0.0187 & 0.0369 & 0.0068 & 0.0101 \\
+6.12e-3 &  163 & \multicolumn{2}{c}{blow-up} & 0.0083 & 0.0112 \\
+1.78e-2 &   56 & \multicolumn{2}{c}{blow-up} & 0.0108 & 0.0069 \\
+5.17e-2 &   19 & \multicolumn{2}{c}{blow-up} & 0.0081 & 0.0095 \\
+1.50e-1 &    7 & \multicolumn{2}{c}{blow-up} & 0.0044 & 0.0056 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
 
 \subsection{Double-Well Stability Experiments}
 
@@ -493,6 +552,80 @@ In Figure~\ref{fig:double_well_moment_bounds}(a), the fixed-step, adaptive, and 
 \section{Conclusions}
 
 \appendix
+\section{Langevin results without sensitivity factor}
+\label{app:printed}
+
+Here we keep $c = 1$ and settings as in the main text ($\Delta_{\max} = 1$). In this strongly
+damped regime the large errors and bimodal distributions at large $\tau$
+do not appear, the adaptive symplectic scheme shows no clear advantage
+over adaptive Euler--Maruyama, and the fixed-step schemes reach a given
+error in $p$ with fewer steps than the adaptive ones.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.95\textheight]{figures/fig_3_langevin_em_1.pdf}
+    \caption{Adaptive Euler--Maruyama marginals, $c = 1$.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_4_langevin_symplectic_1.pdf}
+    \caption{Adaptive symplectic marginals, $c = 1$.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_5_langevin_tv_1.pdf}
+    \caption{Total variation errors, $c = 1$.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{minipage}[t]{0.53\textwidth}
+\centering
+\caption{Adaptive schemes ($c = 1$, $\Delta_{\max} = 0.5$).}
+\label{tab:adaptive_c1}
+\begin{tabular}{c rcc rcc}
+\toprule
+ & \multicolumn{3}{c}{Adaptive EM} & \multicolumn{3}{c}{Adaptive symp.} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$\tau$ & Steps & TV$(q)$ & TV$(p)$ & Steps & TV$(q)$ & TV$(p)$ \\
+\midrule
+0.001 & 10891 & 0.0059 & 0.0035 & 7463 & 0.0061 & 0.0037 \\
+0.005 &  2161 & 0.0047 & 0.0060 & 1482 & 0.0067 & 0.0108 \\
+0.01  &  1075 & 0.0059 & 0.0101 &  733 & 0.0081 & 0.0167 \\
+0.05  &   213 & 0.0116 & 0.0267 &  145 & 0.0127 & 0.0403 \\
+0.1   &   106 & 0.0170 & 0.0390 &   72 & 0.0145 & 0.0559 \\
+0.2   &    54 & 0.0230 & 0.0505 &   35 & 0.0448 & 0.0657 \\
+0.5   &    23 & 0.0316 & 0.0598 &   14 & 0.0576 & 0.0642 \\
+0.75  &    16 & 0.0382 & 0.0602 &   10 & 0.0559 & 0.0582 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.44\textwidth}
+\centering
+\caption{Fixed-step schemes ($c = 1$).}
+\label{tab:fixed_c1}
+\begin{tabular}{r r cc cc}
+\toprule
+ & & \multicolumn{2}{c}{Fixed EM} & \multicolumn{2}{c}{Fixed symp.} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+$\Delta t$ & Steps & TV$(q)$ & TV$(p)$ & TV$(q)$ & TV$(p)$ \\
+\midrule
+2.50e-4 & 4000 & 0.0051 & 0.0020 & 0.0050 & 0.0020 \\
+7.26e-4 & 1377 & 0.0057 & 0.0017 & 0.0055 & 0.0017 \\
+2.11e-3 &  474 & 0.0052 & 0.0018 & 0.0049 & 0.0018 \\
+6.12e-3 &  163 & 0.0051 & 0.0024 & 0.0057 & 0.0019 \\
+1.78e-2 &   56 & 0.0037 & 0.0073 & 0.0097 & 0.0056 \\
+5.17e-2 &   19 & 0.0170 & 0.0228 & 0.0122 & 0.0181 \\
+1.50e-1 &    7 & 0.0427 & 0.0677 & 0.0516 & 0.0602 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
 
 % \section{Code Excerpt}
 

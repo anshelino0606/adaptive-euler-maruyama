@@ -505,7 +505,8 @@ def langevin_tv_plot(rows, out):
                 data = [r for r in rows if r["scheme"] == method and r.get("status", "ok") == "ok" and np.isfinite(r[error_key]) and np.isfinite(r[x_key]) and r[x_key] > 0 and r[error_key] > 0]
                 if not data:
                     continue
-                data.sort(key=lambda r: r[x_key])
+                sort_key = "tolerance" if method.startswith("Adaptive") else x_key
+                data.sort(key=lambda r: r[sort_key])
                 line, = ax.plot([r[x_key] for r in data], [r[error_key] for r in data], color=color, marker=marker, linestyle=linestyle, linewidth=1.15, markersize=4, label=method)
                 if method not in [h.get_label() for h in handles]:
                     handles.append(line)

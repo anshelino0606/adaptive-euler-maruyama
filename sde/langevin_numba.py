@@ -7,9 +7,11 @@ def phi_prime(q):
     return q * (q * q - 1.0)
 
 
+G_SCALE = 1
+
 @njit
 def g(q):
-    return 4.0 * (5.0 * q * q + 1.0) / (5.0 * (q * q + 1.0))
+    return G_SCALE * 4.0 * (5.0 * q * q + 1.0) / (5.0 * (q * q + 1.0))
 
 
 @njit
